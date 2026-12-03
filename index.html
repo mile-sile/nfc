@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=https://t.me/mystery_event_bot?start=hello">
   <title>Opening Telegram…</title>
   <style>
     body { font-family: -apple-system, system-ui, sans-serif; display: flex; min-height: 100vh;
@@ -15,10 +14,20 @@
 <body>
   <div>
     <p>Opening Telegram…</p>
-    <a class="btn" href="https://t.me/mystery_event_bot?start=hello">Tap here if nothing happens</a>
+    <a class="btn" id="go" href="#">Tap here if nothing happens</a>
   </div>
   <script>
-    window.location.replace("https://t.me/mystery_event_bot?start=hello");
+    // ===== EDIT ME: where the NFC tag sends people =====
+    const USERNAME = "mile_sile";
+    const MESSAGE  = "shaloms! what a lovely day isn't it";
+    // ===================================================
+
+    const target = "https://t.me/" + USERNAME + "?text=" + encodeURIComponent(MESSAGE);
+    document.getElementById("go").href = target;
+    window.location.replace(target);
   </script>
+  <noscript>
+    <a class="btn" href="https://t.me/mile_sile">Open chat with @mile_sile</a>
+  </noscript>
 </body>
 </html>
