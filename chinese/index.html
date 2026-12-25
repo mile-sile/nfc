@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Write Chinese 手写</title>
+<meta name="description" content="A Chinese handwriting pad for phones. Draw a character with a finger, pick the match, build a message, then send it to WhatsApp or copy it.">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1b;--line:#d8d3c8;--go:#0f7a4d}
+@media(prefers-color-scheme:dark){:root{--bg:#161614;--card:#222220;--ink:#f2efe8;--line:#45433d;--go:#1f9d66}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:12px;display:grid;gap:10px}
+textarea{box-sizing:border-box;width:100%;font-size:26px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:none}
+canvas{width:100%;aspect-ratio:1;background:var(--card);border:2px solid var(--line);border-radius:14px;touch-action:none}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button,.send{font:inherit;padding:12px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:center;text-decoration:none}
+.send{background:var(--go);color:#fff;border:0;font-weight:600}
+#picks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;min-height:108px;align-content:start}
+#picks button{font-size:28px;padding:6px 0}
+small{opacity:.7}
+</style>
+</head>
+<body>
+<main>
+<textarea id="text" rows="2" inputmode="none" placeholder="你的字 Your words" aria-label="Your words"></textarea>
+<div id="picks"><small>Loading characters…</small></div>
+<canvas id="pad" width="512" height="512" aria-label="Draw one character here"></canvas>
+<div class="row"><button id="undo">撤销笔画</button><button id="clear">清空画板</button><button id="del">⌫ 删除一字</button></div>
+<div class="row"><button id="copy">复制</button><a class="send" id="send" target="_blank" rel="noopener">发送到群组</a></div>
+<small>Draw one character at a time, then tap the right one. Recognition: HanziLookupJS; data: Make Me a Hanzi.</small>
+</main>
+<script type="module">
+import {AnalyzedCharacter,Matcher,data,decodeCompact} from './hanzilookup.js';
+const $=id=>document.getElementById(id), text=$('text'), pad=$('pad'), g=pad.getContext('2d'), picks=$('picks');
+let strokes=[], cur=null, matcher=null;
+const sync=()=>{ text.value? $('send').href='https://wa.me/?text='+encodeURIComponent(text.value) : $('send').removeAttribute('href'); try{localStorage.setItem('hw',text.value)}catch{} };
+try{text.value=localStorage.getItem('hw')||''}catch{}
+text.oninput=sync; sync();
+function draw(){
+  g.clearRect(0,0,512,512);
+  g.lineCap=g.lineJoin='round';
+  g.strokeStyle='#8886'; g.lineWidth=2; g.setLineDash([10,10]); g.beginPath();
+  g.moveTo(256,0);g.lineTo(256,512);g.moveTo(0,256);g.lineTo(512,256);g.stroke(); g.setLineDash([]);
+  g.strokeStyle=getComputedStyle(document.body).color; g.lineWidth=12;
+  for(const s of strokes){g.beginPath();s.forEach(([x,y],i)=>i?g.lineTo(x*2,y*2):g.moveTo(x*2,y*2));g.lineTo(s.at(-1)[0]*2,s.at(-1)[1]*2);g.stroke()}
+}
+function match(){
+  if(!matcher)return;
+  picks.textContent='';
+  if(!strokes.length)return;
+  matcher.match(new AnalyzedCharacter(strokes),8,found=>{
+    for(const {character} of found){
+      const b=document.createElement('button'); b.textContent=character;
+      b.onclick=()=>{text.value+=character;sync();reset()};
+      picks.append(b);
+    }
+  });
+}
+const reset=()=>{strokes=[];cur=null;draw();match()};
+const point=e=>{const r=pad.getBoundingClientRect();return[(e.clientX-r.left-2)/(r.width-4)*256,(e.clientY-r.top-2)/(r.height-4)*256]};
+pad.onpointerdown=e=>{if(cur)return;pad.setPointerCapture(e.pointerId);cur=[point(e)];cur.id=e.pointerId;strokes.push(cur);draw()};
+pad.onpointermove=e=>{if(cur&&e.pointerId===cur.id){cur.push(point(e));draw()}};
+pad.onpointerup=pad.onpointercancel=e=>{if(!cur||e.pointerId!==cur.id)return;if(cur.length<2)cur.push([cur[0][0]+1,cur[0][1]+1]);cur=null;match()};
+$('undo').onclick=()=>{strokes.pop();draw();match()};
+$('clear').onclick=reset;
+$('del').onclick=()=>{text.value=Array.from(text.value).slice(0,-1).join('');sync()};
+$('copy').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(text.value);b.textContent='已复制'}catch{text.select();b.textContent='请长按复制'}setTimeout(()=>b.textContent='复制',2000)};
+draw();
+try{
+  const res=await fetch('./mmah.json'); if(!res.ok)throw 0;
+  data.mmah=await res.json(); data.mmah.substrokes=decodeCompact(data.mmah.substrokes);
+  matcher=new Matcher('mmah'); picks.textContent=''; match();
+}catch{picks.textContent='Could not load characters. Reload the page.'}
+</script>
+</body>
+</html>
