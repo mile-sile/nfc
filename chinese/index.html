@@ -9,22 +9,27 @@
 :root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1b;--line:#d8d3c8;--go:#0f7a4d}
 @media(prefers-color-scheme:dark){:root{--bg:#161614;--card:#222220;--ink:#f2efe8;--line:#45433d;--go:#1f9d66}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
-main{max-width:420px;margin:auto;padding:12px;display:grid;gap:10px}
-textarea{box-sizing:border-box;width:100%;font-size:26px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:none}
-canvas{width:100%;aspect-ratio:1;background:var(--card);border:2px solid var(--line);border-radius:14px;touch-action:none}
+main{box-sizing:border-box;max-width:420px;height:100vh;height:100dvh;margin:auto;padding:8px 12px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;gap:8px}
+textarea{box-sizing:border-box;width:100%;font-size:22px;line-height:1.25;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:none}
+#box{container-type:size;display:grid;place-items:center}
+canvas{box-sizing:border-box;width:min(100cqw,100cqh,300px);aspect-ratio:1;background:var(--card);border:2px solid var(--line);border-radius:14px;touch-action:none}
 .row{display:flex;gap:8px}.row>*{flex:1}
-button,.send{font:inherit;padding:12px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:center;text-decoration:none}
+button,.send{font:inherit;padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:center;text-decoration:none}
 .send{background:var(--go);color:#fff;border:0;font-weight:600}
-#picks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;min-height:108px;align-content:start}
-#picks button{font-size:28px;padding:6px 0}
-small{opacity:.7}
+#picks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;height:90px;align-content:start}
+#picks button{font-size:24px;line-height:1;padding:0;height:42px}
+small{opacity:.7;font-size:12px}
+button,.send{white-space:nowrap}
+@media(max-width:340px){button,.send{font-size:14px}}
+@media(max-height:520px){main>small{display:none}main{grid-template-rows:auto auto minmax(0,1fr) auto auto}textarea{height:42px}}
+@media(orientation:landscape) and (max-height:520px){main{max-width:760px;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto;align-content:center}#box{grid-column:1;grid-row:1/5;height:calc(100dvh - 16px)}main>:not(#box){grid-column:2}}
 </style>
 </head>
 <body>
 <main>
 <textarea id="text" rows="2" inputmode="none" placeholder="你的字 Your words" aria-label="Your words"></textarea>
 <div id="picks"><small>Loading characters…</small></div>
-<canvas id="pad" width="512" height="512" aria-label="Draw one character here"></canvas>
+<div id="box"><canvas id="pad" width="512" height="512" aria-label="Draw one character here"></canvas></div>
 <div class="row"><button id="undo">撤销笔画</button><button id="clear">清空画板</button><button id="del">⌫ 删除一字</button></div>
 <div class="row"><button id="copy">复制</button><a class="send" id="send" target="_blank" rel="noopener">发送到群组</a></div>
 <small>Draw one character at a time, then tap the right one. Recognition: HanziLookupJS; data: Make Me a Hanzi.</small>
